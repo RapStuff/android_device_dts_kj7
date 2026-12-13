@@ -91,7 +91,7 @@ fun DtsEqualizerScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val listScrollState = rememberScrollState()
-    val minOverflowPx = with(LocalDensity.current) { 48.dp.roundToPx() }
+    val minOverflowPx = with(LocalDensity.current) { 96.dp.roundToPx() }
     val canScroll by remember(listScrollState, minOverflowPx) {
         derivedStateOf { listScrollState.maxValue > minOverflowPx }
     }

@@ -55,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,11 +84,28 @@ fun DtsPresetScreen(
     var selectedItems by remember(presetList) { mutableStateOf(setOf<DtsUserPreset>()) }
     val isSelectionMode = selectedItems.isNotEmpty()
     val lazyListState = rememberLazyListState()
-    val canScroll by remember(lazyListState) {
-        derivedStateOf { lazyListState.canScrollForward || lazyListState.canScrollBackward }
+    val density = LocalDensity.current
+    val minOverflowPx = with(density) { 48.dp.roundToPx() }
+    val navbarClearancePx = with(density) { (bottomInnerPadding + 24.dp).roundToPx() }
+    val canScroll by remember(lazyListState, presetList.size, minOverflowPx, navbarClearancePx) {
+        derivedStateOf {
+            if (presetList.isEmpty()) return@derivedStateOf false
+            val info = lazyListState.layoutInfo
+            if (info.totalItemsCount == 0) return@derivedStateOf false
+            val visible = info.visibleItemsInfo
+            if (visible.isEmpty()) return@derivedStateOf false
+            if (visible.size < info.totalItemsCount) return@derivedStateOf true
+            val viewportHeight = info.viewportEndOffset - info.viewportStartOffset
+            val lastItemBottom = visible.last().offset + visible.last().size
+            val hasMeaningfulOverflow = lastItemBottom > (viewportHeight - navbarClearancePx + minOverflowPx)
+            (lazyListState.canScrollForward || lazyListState.canScrollBackward) && hasMeaningfulOverflow
+        }
     }
-    val isAtTop by remember(lazyListState) {
-        derivedStateOf { !lazyListState.canScrollBackward }
+    val isAtTop by remember(lazyListState, presetList.size) {
+        derivedStateOf {
+            presetList.isEmpty() ||
+                (lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0)
+        }
     }
     LaunchedEffect(presetList.isEmpty(), canScroll, isAtTop) {
         if (presetList.isEmpty()) {
