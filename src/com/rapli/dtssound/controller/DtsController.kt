@@ -53,6 +53,9 @@ class DtsController private constructor(private val appContext: Context) {
     private var initialized = false
     private val configSyncScheduled = AtomicBoolean(false)
 
+    @Volatile
+    private var lastSyncedForeground: Boolean? = null
+
     private val _uiState = MutableStateFlow(
         DtsUiState(
             userEnabled = prefs.enabled,
@@ -82,7 +85,7 @@ class DtsController private constructor(private val appContext: Context) {
                 lastError = null,
             )
         }
-        DtsEffectService.syncForegroundState(appContext, enabled)
+        syncForegroundIfChanged(enabled)
         scope.launch {
             ensureDiscovered()
             reconcileWithIntent(forceReattach = enabled)
@@ -298,7 +301,7 @@ class DtsController private constructor(private val appContext: Context) {
 
         if (!userWantsOn) {
             activeAdapter.detachCleanOff()
-            DtsEffectService.syncForegroundState(appContext, false)
+            syncForegroundIfChanged(false)
             updateState {
                 copy(
                     userEnabled = false,
@@ -375,7 +378,7 @@ class DtsController private constructor(private val appContext: Context) {
                     lastError = null,
                 )
             }
-            DtsEffectService.syncForegroundState(appContext, true)
+            syncForegroundIfChanged(true)
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to attach/reconcile DTS processing", t)
             activeAdapter.detachCleanOff()
@@ -392,6 +395,12 @@ class DtsController private constructor(private val appContext: Context) {
             }
         }
         requestTileUpdate()
+    }
+
+    private fun syncForegroundIfChanged(enabled: Boolean) {
+        if (lastSyncedForeground == enabled) return
+        lastSyncedForeground = enabled
+        DtsEffectService.syncForegroundState(appContext, enabled)
     }
 
     private fun resolveCurrentRoute() =

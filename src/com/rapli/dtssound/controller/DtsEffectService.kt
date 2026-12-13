@@ -69,16 +69,20 @@ class DtsEffectService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val shouldBeForeground = when (intent?.action) {
-            ACTION_SYNC_FOREGROUND -> intent.getBooleanExtra(EXTRA_ENABLED, false)
-            else -> DtsPreferences(applicationContext).enabled
+        val isSyncAction = intent?.action == ACTION_SYNC_FOREGROUND
+        val shouldBeForeground = if (isSyncAction) {
+            intent?.getBooleanExtra(EXTRA_ENABLED, false) == true
+        } else {
+            DtsPreferences(applicationContext).enabled
         }
         if (shouldBeForeground) {
             promoteToForeground()
         } else {
             demoteFromForeground()
         }
-        controller.initialize()
+        if (!isSyncAction) {
+            controller.initialize()
+        }
         return START_STICKY
     }
 
