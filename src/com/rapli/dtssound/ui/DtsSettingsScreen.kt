@@ -62,7 +62,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -118,7 +121,19 @@ fun DtsSettingsScreen(
     onUpdateStartupPreset: (String) -> Unit,
     onOpenDiagnostics: () -> Unit,
     onReportError: (String) -> Unit,
+    onScrollabilityChanged: (Boolean, Boolean) -> Unit,
 ) {
+    val listScrollState = rememberScrollState()
+    val minOverflowPx = with(LocalDensity.current) { 48.dp.roundToPx() }
+    val canScroll by remember(listScrollState, minOverflowPx) {
+        derivedStateOf { listScrollState.maxValue > minOverflowPx }
+    }
+    val isAtTop by remember(listScrollState) {
+        derivedStateOf { listScrollState.value == 0 }
+    }
+    LaunchedEffect(canScroll, isAtTop) {
+        onScrollabilityChanged(canScroll, isAtTop)
+    }
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val systemDark = isSystemInDarkTheme()
@@ -157,7 +172,7 @@ fun DtsSettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(listScrollState)
             .padding(
                 start = 16.dp,
                 end = 16.dp,

@@ -45,7 +45,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,10 +77,25 @@ fun DtsPresetScreen(
     onImportClicked: () -> Unit,
     onExportClicked: (DtsUserPreset?) -> Unit,
     onDeleteClicked: (List<DtsUserPreset>) -> Unit,
+    onScrollabilityChanged: (Boolean, Boolean) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
     var selectedItems by remember(presetList) { mutableStateOf(setOf<DtsUserPreset>()) }
     val isSelectionMode = selectedItems.isNotEmpty()
+    val lazyListState = rememberLazyListState()
+    val canScroll by remember(lazyListState) {
+        derivedStateOf { lazyListState.canScrollForward || lazyListState.canScrollBackward }
+    }
+    val isAtTop by remember(lazyListState) {
+        derivedStateOf { !lazyListState.canScrollBackward }
+    }
+    LaunchedEffect(presetList.isEmpty(), canScroll, isAtTop) {
+        if (presetList.isEmpty()) {
+            onScrollabilityChanged(false, true)
+        } else {
+            onScrollabilityChanged(canScroll, isAtTop)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -115,6 +133,7 @@ fun DtsPresetScreen(
             ExpressiveLazyList(
                 modifier = Modifier.weight(1f),
                 items = presetList,
+                state = lazyListState,
                 key = { it.name },
                 contentPadding = PaddingValues(bottom = bottomInnerPadding + 24.dp),
                 header = {

@@ -35,7 +35,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -83,8 +87,20 @@ fun DtsEqualizerScreen(
     onChangeBand: (Int, Int) -> Unit,
     onResetEq: () -> Unit,
     onQuickSavePreset: () -> Unit,
+    onScrollabilityChanged: (Boolean, Boolean) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
+    val listScrollState = rememberScrollState()
+    val minOverflowPx = with(LocalDensity.current) { 48.dp.roundToPx() }
+    val canScroll by remember(listScrollState, minOverflowPx) {
+        derivedStateOf { listScrollState.maxValue > minOverflowPx }
+    }
+    val isAtTop by remember(listScrollState) {
+        derivedStateOf { listScrollState.value == 0 }
+    }
+    LaunchedEffect(canScroll, isAtTop) {
+        onScrollabilityChanged(canScroll, isAtTop)
+    }
     val curveColor by animateColorAsState(
         targetValue = if (controlsEnabled && geqEnabled) cs.primary else cs.outlineVariant,
         label = "eqCurveColor",
@@ -93,7 +109,7 @@ fun DtsEqualizerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(listScrollState)
             .padding(
                 start = 16.dp,
                 end = 16.dp,

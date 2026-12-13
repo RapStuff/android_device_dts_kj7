@@ -470,7 +470,7 @@ fun ExpressiveDropdownItem(
                             enabled = canOpen,
                             onClick = {
                                 expanded = false
-                                if (canOpen && index in items.indices && index != selectedIndex) {
+                                if (canOpen && index in items.indices) {
                                     onItemSelected(index)
                                 }
                             },

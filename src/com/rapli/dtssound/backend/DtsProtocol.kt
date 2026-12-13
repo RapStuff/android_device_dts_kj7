@@ -26,7 +26,7 @@ enum class DtsRoute(val nativeId: Int, val defaultDeviceMask: Int) {
 enum class DtsContentMode(val nativeId: Int) {
     MUSIC(3),
     MOVIE(4),
-    GAME(5);
+    GAME(6);
 
     companion object {
         fun fromNativeId(id: Int): DtsContentMode =

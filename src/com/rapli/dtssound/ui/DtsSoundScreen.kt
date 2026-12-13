@@ -78,6 +78,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -168,8 +170,13 @@ fun DtsSoundScreen(
 
     var currentTab by rememberSaveable { mutableStateOf(DtsTab.HOME) }
     var isScrollingDown by remember(currentTab, appSettings.isFloatingNavbar, density.density) { mutableStateOf(false) }
+    var activeTabCanScroll by remember(currentTab) { mutableStateOf(false) }
     var showNewPresetDialog by remember { mutableStateOf(false) }
     var showDiagnostics by remember { mutableStateOf(false) }
+
+    LaunchedEffect(activeTabCanScroll) {
+        if (!activeTabCanScroll) isScrollingDown = false
+    }
 
     val activeError = uiError ?: state.lastError
     var lastErrorMessage by remember { mutableStateOf(activeError) }
@@ -184,15 +191,25 @@ fun DtsSoundScreen(
     val scrollState = remember(currentTab, density.density, appSettings.isFloatingNavbar) {
         with(density) { NavbarScrollState(showThreshold = 8.dp.toPx(), hideThreshold = 32.dp.toPx()) }
     }
-    val nestedScrollConnection = remember(scrollState) {
+    val nestedScrollConnection = remember(scrollState, activeTabCanScroll) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (!activeTabCanScroll) {
+                    isScrollingDown = false
+                    return Offset.Zero
+                }
                 if (available.y > 0f) isScrollingDown = scrollState.onScroll(available.y)
                 return Offset.Zero
             }
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (consumed.y < 0f) isScrollingDown = scrollState.onScroll(consumed.y)
+                if (!activeTabCanScroll) {
+                    isScrollingDown = false
+                    return Offset.Zero
+                }
+                if (consumed.y < 0f && available.y == 0f) {
+                    isScrollingDown = scrollState.onScroll(consumed.y)
+                }
                 return Offset.Zero
             }
         }
@@ -224,14 +241,6 @@ fun DtsSoundScreen(
         DtsRoute.BLUETOOTH -> stringResource(R.string.dts_route_bluetooth)
         DtsRoute.USB -> stringResource(R.string.dts_route_usb)
     }
-    val statusLabel = when (state.effectiveState) {
-        DtsEffectiveState.ON -> stringResource(R.string.dts_status_on)
-        DtsEffectiveState.BYPASSED_ROUTE -> stringResource(R.string.dts_status_bypassed)
-        DtsEffectiveState.UNSUPPORTED -> stringResource(R.string.dts_status_unavailable)
-        DtsEffectiveState.ERROR -> stringResource(R.string.dts_status_error)
-        else -> stringResource(R.string.dts_status_off)
-    }
-    val subtitleText = "$routeLabel • $statusLabel"
 
     Scaffold(
         topBar = {
@@ -255,31 +264,18 @@ fun DtsSoundScreen(
                     }
                 },
                 title = {
-                    Column {
-                        Text(
-                            text = when (currentTab) {
-                                DtsTab.HOME -> stringResource(R.string.dts_app_name)
-                                DtsTab.EQUALIZER -> stringResource(R.string.dts_geq_title)
-                                DtsTab.PRESETS -> stringResource(R.string.dts_tab_presets)
-                                DtsTab.SETTINGS -> stringResource(R.string.dts_tab_settings)
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = subtitleText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (state.effectiveState == DtsEffectiveState.ON) {
-                                cs.primary
-                            } else {
-                                cs.onSurfaceVariant
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = when (currentTab) {
+                            DtsTab.HOME -> stringResource(R.string.dts_app_name)
+                            DtsTab.EQUALIZER -> stringResource(R.string.dts_geq_title)
+                            DtsTab.PRESETS -> stringResource(R.string.dts_tab_presets)
+                            DtsTab.SETTINGS -> stringResource(R.string.dts_tab_settings)
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 },
                 actions = {
                     IconButton(onClick = { showDiagnostics = true }) {
@@ -391,6 +387,10 @@ fun DtsSoundScreen(
                                 onToggleTrebleBoost = onToggleTrebleBoost,
                                 onToggleDialogBoost = onToggleDialogBoost,
                                 onOpenPresetsTab = { currentTab = DtsTab.PRESETS },
+                                onScrollabilityChanged = { canScroll, isAtTop ->
+                                    activeTabCanScroll = canScroll
+                                    if (!canScroll || isAtTop) isScrollingDown = false
+                                },
                             )
                         }
                         DtsTab.EQUALIZER -> {
@@ -405,6 +405,10 @@ fun DtsSoundScreen(
                                 onChangeBand = onChangeGeqBand,
                                 onResetEq = onResetEq,
                                 onQuickSavePreset = { showNewPresetDialog = true },
+                                onScrollabilityChanged = { canScroll, isAtTop ->
+                                    activeTabCanScroll = canScroll
+                                    if (!canScroll || isAtTop) isScrollingDown = false
+                                },
                             )
                         }
                         DtsTab.PRESETS -> {
@@ -425,6 +429,10 @@ fun DtsSoundScreen(
                                     }
                                 },
                                 onDeleteClicked = onDeleteUserPresets,
+                                onScrollabilityChanged = { canScroll, isAtTop ->
+                                    activeTabCanScroll = canScroll
+                                    if (!canScroll || isAtTop) isScrollingDown = false
+                                },
                             )
                         }
                         DtsTab.SETTINGS -> {
@@ -463,6 +471,10 @@ fun DtsSoundScreen(
                                 onUpdateStartupPreset = onUpdateStartupPreset,
                                 onOpenDiagnostics = { showDiagnostics = true },
                                 onReportError = onReportError,
+                                onScrollabilityChanged = { canScroll, isAtTop ->
+                                    activeTabCanScroll = canScroll
+                                    if (!canScroll || isAtTop) isScrollingDown = false
+                                },
                             )
                         }
                     }
@@ -566,7 +578,20 @@ private fun DtsHomeScreen(
     onToggleTrebleBoost: (Boolean) -> Unit,
     onToggleDialogBoost: (Boolean) -> Unit,
     onOpenPresetsTab: () -> Unit,
+    onScrollabilityChanged: (Boolean, Boolean) -> Unit,
 ) {
+    val listScrollState = rememberScrollState()
+    val minOverflowPx = with(LocalDensity.current) { 48.dp.roundToPx() }
+    val canScroll by remember(listScrollState, minOverflowPx) {
+        derivedStateOf { listScrollState.maxValue > minOverflowPx }
+    }
+    val isAtTop by remember(listScrollState) {
+        derivedStateOf { listScrollState.value == 0 }
+    }
+    LaunchedEffect(canScroll, isAtTop) {
+        onScrollabilityChanged(canScroll, isAtTop)
+    }
+
     val controlsEnabled = uiState.isInteractiveOn
     val caps = uiState.capabilities
 
@@ -597,7 +622,7 @@ private fun DtsHomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(listScrollState)
             .padding(
                 start = 16.dp,
                 end = 16.dp,

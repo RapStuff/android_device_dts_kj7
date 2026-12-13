@@ -17,6 +17,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.rapli.dtssound.backend.DtsAdapterRegistry
 import com.rapli.dtssound.backend.DtsAudioDeviceMapper
@@ -29,6 +30,7 @@ import com.rapli.dtssound.backend.DtsEngineDescriptor
 import com.rapli.dtssound.backend.DtsEqPreset
 import com.rapli.dtssound.backend.DtsStereoMode
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Single serialized owner of the DTS audio effect lifecycle.
@@ -49,6 +51,7 @@ class DtsController private constructor(private val appContext: Context) {
     private var descriptor: DtsEngineDescriptor? = null
     private var capabilities: DtsCapabilities? = null
     private var initialized = false
+    private val configSyncScheduled = AtomicBoolean(false)
 
     private val _uiState = MutableStateFlow(
         DtsUiState(
@@ -71,16 +74,17 @@ class DtsController private constructor(private val appContext: Context) {
     }
 
     fun setEnabled(enabled: Boolean) {
+        prefs.enabled = enabled
+        updateState {
+            copy(
+                userEnabled = enabled,
+                effectiveState = if (enabled) DtsEffectiveState.STARTING else DtsEffectiveState.STOPPING,
+                lastError = null,
+            )
+        }
+        DtsEffectService.syncForegroundState(appContext, enabled)
         scope.launch {
             ensureDiscovered()
-            prefs.enabled = enabled
-            updateState {
-                copy(
-                    userEnabled = enabled,
-                    effectiveState = if (enabled) DtsEffectiveState.STARTING else DtsEffectiveState.STOPPING,
-                    lastError = null,
-                )
-            }
             reconcileWithIntent(forceReattach = enabled)
         }
     }
@@ -120,44 +124,16 @@ class DtsController private constructor(private val appContext: Context) {
     }
 
     fun applyConfigPreset(config: DtsConfig, presetName: String) {
-        scope.launch {
-            ensureDiscovered()
-            prefs.saveConfig(config)
-            updateState {
-                copy(
-                    config = config,
-                    eqPreset = DtsEqPreset.matchPreset(config.geqBandsDb),
-                    activePresetName = presetName,
-                    lastError = null,
-                )
-            }
-            val caps = capabilities
-            val activeAdapter = adapter
-            val state = _uiState.value
-            if (state.userEnabled && caps != null && activeAdapter != null &&
-                caps.isRouteSupported(state.activeRoute)
-            ) {
-                try {
-                    if (!activeAdapter.isHandleAlive()) {
-                        reconcileWithIntent(forceReattach = true)
-                    } else {
-                        activeAdapter.applyConfig(caps, state.activeRoute, config)
-                        val rb = activeAdapter.readbackState(state.activeRoute)
-                        updateState { copy(readback = rb, effectiveState = DtsEffectiveState.ON) }
-                    }
-                } catch (e: DtsEffectException) {
-                    if (e.isDeadObject) {
-                        reconcileWithIntent(forceReattach = true)
-                    } else {
-                        Log.e(TAG, "applyConfigPreset failed", e)
-                        updateState { copy(effectiveState = DtsEffectiveState.ERROR, lastError = e.message) }
-                    }
-                } catch (t: Throwable) {
-                    Log.e(TAG, "applyConfigPreset failed", t)
-                    updateState { copy(effectiveState = DtsEffectiveState.ERROR, lastError = t.message) }
-                }
-            }
+        prefs.saveConfig(config)
+        updateState {
+            copy(
+                config = config,
+                eqPreset = DtsEqPreset.matchPreset(config.geqBandsDb),
+                activePresetName = presetName,
+                lastError = null,
+            )
         }
+        scheduleConfigSync()
     }
 
     fun refreshEngine() {
@@ -211,43 +187,55 @@ class DtsController private constructor(private val appContext: Context) {
     }
 
     private fun updateConfig(transform: (DtsConfig) -> DtsConfig) {
+        var updatedConfig: DtsConfig? = null
+        _uiState.update { current ->
+            val next = transform(current.config)
+            updatedConfig = next
+            current.copy(
+                config = next,
+                eqPreset = DtsEqPreset.matchPreset(next.geqBandsDb),
+                activePresetName = "",
+                lastError = null,
+            )
+        }
+        updatedConfig?.let { prefs.saveConfig(it) }
+        scheduleConfigSync()
+    }
+
+    private fun scheduleConfigSync() {
+        if (!configSyncScheduled.compareAndSet(false, true)) return
         scope.launch {
-            ensureDiscovered()
-            val newConfig = transform(_uiState.value.config)
-            prefs.saveConfig(newConfig)
-            updateState {
-                copy(
-                    config = newConfig,
-                    eqPreset = DtsEqPreset.matchPreset(newConfig.geqBandsDb),
-                    activePresetName = "",
-                    lastError = null,
-                )
-            }
-            val caps = capabilities
-            val activeAdapter = adapter
-            val state = _uiState.value
-            if (state.userEnabled && caps != null && activeAdapter != null &&
-                caps.isRouteSupported(state.activeRoute)
-            ) {
-                try {
-                    if (!activeAdapter.isHandleAlive()) {
-                        reconcileWithIntent(forceReattach = true)
-                    } else {
-                        activeAdapter.applyConfig(caps, state.activeRoute, newConfig)
-                        val rb = activeAdapter.readbackState(state.activeRoute)
-                        updateState { copy(readback = rb, effectiveState = DtsEffectiveState.ON) }
+            while (true) {
+                configSyncScheduled.set(false)
+                ensureDiscovered()
+                val caps = capabilities
+                val activeAdapter = adapter
+                val state = _uiState.value
+                val latestConfig = state.config
+                if (state.userEnabled && caps != null && activeAdapter != null &&
+                    caps.isRouteSupported(state.activeRoute)
+                ) {
+                    try {
+                        if (!activeAdapter.isHandleAlive()) {
+                            reconcileWithIntent(forceReattach = true)
+                        } else {
+                            activeAdapter.applyConfig(caps, state.activeRoute, latestConfig)
+                            val rb = activeAdapter.readbackState(state.activeRoute)
+                            updateState { copy(readback = rb, effectiveState = DtsEffectiveState.ON) }
+                        }
+                    } catch (e: DtsEffectException) {
+                        if (e.isDeadObject) {
+                            reconcileWithIntent(forceReattach = true)
+                        } else {
+                            Log.e(TAG, "applyConfig failed", e)
+                            updateState { copy(effectiveState = DtsEffectiveState.ERROR, lastError = e.message) }
+                        }
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "applyConfig failed", t)
+                        updateState { copy(effectiveState = DtsEffectiveState.ERROR, lastError = t.message) }
                     }
-                } catch (e: DtsEffectException) {
-                    if (e.isDeadObject) {
-                        reconcileWithIntent(forceReattach = true)
-                    } else {
-                        Log.e(TAG, "applyConfig failed", e)
-                        updateState { copy(effectiveState = DtsEffectiveState.ERROR, lastError = e.message) }
-                    }
-                } catch (t: Throwable) {
-                    Log.e(TAG, "applyConfig failed", t)
-                    updateState { copy(effectiveState = DtsEffectiveState.ERROR, lastError = t.message) }
                 }
+                if (!configSyncScheduled.get()) break
             }
         }
     }
@@ -310,6 +298,7 @@ class DtsController private constructor(private val appContext: Context) {
 
         if (!userWantsOn) {
             activeAdapter.detachCleanOff()
+            DtsEffectService.syncForegroundState(appContext, false)
             updateState {
                 copy(
                     userEnabled = false,
@@ -386,6 +375,7 @@ class DtsController private constructor(private val appContext: Context) {
                     lastError = null,
                 )
             }
+            DtsEffectService.syncForegroundState(appContext, true)
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to attach/reconcile DTS processing", t)
             activeAdapter.detachCleanOff()
@@ -408,7 +398,7 @@ class DtsController private constructor(private val appContext: Context) {
         DtsAudioDeviceMapper.resolve(audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS))
 
     private inline fun updateState(block: DtsUiState.() -> DtsUiState) {
-        _uiState.value = _uiState.value.block()
+        _uiState.update(block)
     }
 
     private fun requestTileUpdate() {
