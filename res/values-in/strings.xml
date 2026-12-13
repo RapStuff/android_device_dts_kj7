@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The Shinkai Project
+
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="dts_app_name">DTS Sound</string>
+    <string name="dts_back">Kembali</string>
+    <string name="dts_tab_home">DTS</string>
+    <string name="dts_tab_presets">Preset</string>
+    <string name="dts_tab_settings">Pengaturan</string>
+    <string name="dts_refresh">Segarkan Status</string>
+
+    <string name="dts_master_title">Pemrosesan Audio DTS</string>
+    <string name="dts_status_on">Aktif</string>
+    <string name="dts_status_starting">Menyalakan engine…</string>
+    <string name="dts_status_stopping">Melepas efek dengan bersih…</string>
+    <string name="dts_status_off">Nonaktif</string>
+    <string name="dts_status_off_detail">Terlepas dari jalur audio (tanpa pemrosesan DTS)</string>
+    <string name="dts_status_bypassed">Bypass</string>
+    <string name="dts_status_bypassed_detail">Di-bypass untuk rute output ini sesuai konfigurasi perangkat</string>
+    <string name="dts_status_unavailable">Tidak Tersedia</string>
+    <string name="dts_status_unavailable_detail">Engine DTS yang kompatibel tidak ditemukan</string>
+    <string name="dts_status_error">Error Engine</string>
+    <string name="dts_summary_on_format">Aktif · %1$s</string>
+    <string name="dts_tap_to_toggle">Ketuk kartu untuk ubah</string>
+
+    <string name="dts_route_speaker">Speaker Ponsel</string>
+    <string name="dts_route_wired">Audio Kabel</string>
+    <string name="dts_route_bluetooth">Audio Bluetooth</string>
+    <string name="dts_route_usb">Audio USB</string>
+
+    <string name="dts_section_processing">Pemrosesan Audio</string>
+    <string name="dts_section_profile">Profil Suara</string>
+    <string name="dts_mode_music">Musik</string>
+    <string name="dts_mode_music_desc">Kejernihan tonal seimbang dan kedalaman stereo untuk musik</string>
+    <string name="dts_mode_movie">Film</string>
+    <string name="dts_mode_movie_desc">Panggung surround luas dan dinamika sinematik</string>
+    <string name="dts_mode_game">Game</string>
+    <string name="dts_mode_game_desc">Detail posisi dan arah suara spasial yang tajam</string>
+
+    <string name="dts_section_stereo">Pelebaran Stereo</string>
+    <string name="dts_stereo_front">Depan</string>
+    <string name="dts_stereo_front_desc">Panggung suara terfokus ke depan dengan vokal rapat</string>
+    <string name="dts_stereo_wide">Luas</string>
+    <string name="dts_stereo_wide_desc">Ekspansi lateral lebar untuk pemutaran lapang</string>
+    <string name="dts_stereo_traditional">Natural</string>
+    <string name="dts_stereo_traditional_desc">Keseimbangan stereo akustik sesuai sumber asli</string>
+
+    <string name="dts_section_enhancements">Peningkatan Suara</string>
+    <string name="dts_bass_title">Bass Boost</string>
+    <string name="dts_bass_subtitle">Pertebal dentuman frekuensi rendah</string>
+    <string name="dts_treble_title">Treble Boost</string>
+    <string name="dts_treble_subtitle">Perjelas detail frekuensi tinggi</string>
+    <string name="dts_dialog_title">Kejelasan Dialog</string>
+    <string name="dts_dialog_subtitle">Tonjolkan vokal dan percakapan</string>
+
+    <string name="dts_geq_title">Equalizer 5-Band</string>
+    <string name="dts_geq_subtitle">Atur keseimbangan frekuensi (-12 hingga +12 dB)</string>
+    <string name="dts_eq_flat">Datar</string>
+    <string name="dts_eq_flat_desc">Kurva referensi netral 0 dB di seluruh pita frekuensi.</string>
+    <string name="dts_eq_vocal">Vokal</string>
+    <string name="dts_eq_vocal_desc">Mengangkat rentang tengah (910 Hz &amp; 3.6 kHz) agar vokal dan dialog lebih jelas.</string>
+    <string name="dts_eq_bass">Bass</string>
+    <string name="dts_eq_bass_desc">Menambah dentuman sub-bass (60 Hz) dan kehangatan (230 Hz) dengan treble tetap jernih.</string>
+    <string name="dts_eq_clear">Jernih</string>
+    <string name="dts_eq_clear_desc">Mempertegas detail atas (3.6 kHz) dan udara frekuensi tinggi (14 kHz).</string>
+    <string name="dts_eq_custom_desc">Kurva kustom yang disesuaikan per pita frekuensi.</string>
+    <string name="dts_eq_reset">Reset</string>
+    <string name="dts_eq_presets_section">Preset Cepat EQ</string>
+    <string name="dts_eq_bands_section">Pita Frekuensi</string>
+    <string name="dts_eq_guide_section">Panduan Tuning</string>
+    <string name="dts_eq_band_60_role">Sub-Bass &amp; Punch</string>
+    <string name="dts_eq_band_60_desc">Mengatur bobot bass dalam, hentakan kick drum, dan getaran sub. Boost berlebih di volume maksimal bisa memicu distorsi speaker.</string>
+    <string name="dts_eq_band_230_role">Low-Mid &amp; Kehangatan</string>
+    <string name="dts_eq_band_230_desc">Memberi ketebalan pada gitar, cello, dan vokal rendah. Turunkan 1–3 dB jika suara terasa mendem atau bergema.</string>
+    <string name="dts_eq_band_910_role">Midrange &amp; Vokal</string>
+    <string name="dts_eq_band_910_desc">Membentuk inti suara vokal, kejelasan ucapan, dan instrumen utama agar terasa natural.</string>
+    <string name="dts_eq_band_3k6_role">Presence &amp; Kejernihan</string>
+    <string name="dts_eq_band_3k6_desc">Menonjolkan artikulasi konsonan vokal, detail senar, dan suara langkah kaki di game. Jaga secukupnya agar tidak tajam.</string>
+    <string name="dts_eq_band_14k_role">Brilliance &amp; Air</string>
+    <string name="dts_eq_band_14k_desc">Mengatur kilau simbal, kesan ruang akustik, dan detail frekuensi tinggi.</string>
+    <string name="dts_eq_guide_native_title">Pemetaan Gain Q12 Native</string>
+    <string name="dts_eq_guide_native_desc">Setiap slider memetakan -12 dB hingga +12 dB langsung ke gain linear Q12 DTS Eagle V2 (0x2D5–0x5A14) di audio HAL.</string>
+    <string name="dts_eq_guide_headroom_title">Tips Headroom &amp; Limiter</string>
+    <string name="dts_eq_guide_headroom_desc">Hindari menaikkan banyak pita ke +12 dB bersamaan dengan Bass/Treble Boost pada volume 100% agar limiter tidak memotong dinamika.</string>
+    <string name="dts_save_preset">Simpan Preset</string>
+
+    <string name="dts_diagnostics_title">Diagnostik Engine</string>
+    <string name="dts_diag_engine">Engine</string>
+    <string name="dts_diag_uuid">UUID Efek</string>
+    <string name="dts_diag_versions">Versi</string>
+    <string name="dts_diag_license">Lisensi</string>
+    <string name="dts_diag_route">Rute Aktif</string>
+    <string name="dts_diag_state">Status Efektif</string>
+    <string name="dts_diag_readback">Readback Native</string>
+</resources>
