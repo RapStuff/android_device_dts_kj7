@@ -1,56 +1,83 @@
 # DTS Sound (`com.rapli.dtssound`)
 
-Standalone Material 3 Expressive audio processing controller for AOSP / LineageOS builds targeting devices with stock **DTS Eagle V2** (`libdtsaudio.so`) vendor blobs, built for **TECNO Spark 20 Pro+ (`kj7`)**.
+DTS Sound is an AOSP and LineageOS audio effect controller and vendor wrapper package for **TECNO Spark 20 Pro+ (`kj7`)**. It pairs a privileged Jetpack Compose app (`DtsSound`), a Rust rewrite of `libdtsaudio.so` (`dtsaudio-rs`), and the prebuilt DTS Eagle V2 runtime libraries (`libdts-eagle-shared.so`, `libdtsdsec.so`).
 
-## Overview
+## Repository Layout
 
-`DtsSound` bridges directly to the vendor `AudioEffect` implementation (`146edfc0-7ed2-11e4-80eb-0002a5d5c51b`) using standard Android `AudioEffect` APIs without requiring stock Transsion framework modifications or `android.uid.system`.
+```text
+packages/apps/DtsSound/
+├── Android.bp                              # DtsSound privileged app + sysconfig XML
+├── AndroidManifest.xml
+├── config.mk                               # Adds DtsSound, libdtsaudio, libdts-eagle-shared, libdtsdsec
+├── dtsaudio-rs/                            # Rust AudioEffect wrapper (soundfx/libdtsaudio.so)
+├── prebuilt/                               # Patched libdts-eagle-shared.so and libdtsdsec.so (32/64-bit)
+├── preinstalled-packages-platform-dtssound.xml
+├── res/
+└── src/
+```
 
-### Features
+## Components
 
-- **Direct DTS Eagle V2 Control**
-  - Clean attach/detach lifecycle on output mix (`sessionId = 0`) — turning DTS off sets `SET_ENABLED(0)`, `DTS_EAGLE_BYPASS(1)`, disables the framework handle, and releases the instance cleanly from `AudioFlinger`.
-  - Automatic route detection (`Phone Speaker`, `Wired Audio`, `Bluetooth Audio`, `USB Audio`) gated by `/vendor/etc/dts/customer.cfg`.
-  - Sound Profile (`Music`, `Movie`, `Game`), Stereo Widening (`Front`, `Wide`, `Natural`), and Enhancements (`Bass Boost`, `Treble Boost`, `Dialog Clarity`).
-- **Dedicated 5-Band Equalizer Tab**
-  - Live Bezier frequency response curve (`60 Hz`, `230 Hz`, `910 Hz`, `3.6 kHz`, `14 kHz`) mapped `-12 dB` to `+12 dB` via Q12 linear gains.
-  - Quick presets (`Flat`, `Vocal`, `Bass`, `Clear`), per-band acoustic explanations, and tuning guide.
-- **Presets & Theme Studio**
-  - Save, apply, multi-delete, import, and export DTS configuration presets as JSON, plus optional auto-apply on startup.
-  - Material 3 Expressive 4-tab UI with floating swipeable pill navigation bar, Split/Classic header layouts, custom image/GIF banner support, Dynamic Color + 15 seed palettes, System/Light/Dark/AMOLED modes, and UI scale control.
-- **System Integration**
-  - Quick Settings tile (`DtsTileService`), Settings Sound category injection (`IA_SETTINGS` + `SummaryProvider`), and boot-time state restoration (`BootCompletedReceiver`).
+### 1. Controller App (`DtsSound`)
+
+`DtsSound` attaches to the global output mix (`sessionId = 0`) using standard Android `AudioEffect` APIs (`UUID 146edfc0-7ed2-11e4-80eb-0002a5d5c51b`) without Transsion framework hooks or `android.uid.system`.
+
+- **Effect lifecycle:** Toggling DTS off calls `SET_ENABLED(0)` and `DTS_EAGLE_BYPASS(1)`, disables the effect handle, and releases it from `AudioFlinger`.
+- **Audio controls:** Automatic route tracking (`Phone Speaker`, `Wired Audio`, `Bluetooth Audio`, `USB Audio`) gated by `/vendor/etc/dts/customer.cfg`, content modes (`Music`, `Movie`, `Game`), stereo widening (`Front`, `Wide`, `Natural`), and enhancements (`Bass Boost`, `Treble Boost`, `Dialog Clarity`).
+- **5-band equalizer:** Interactive Bezier curve for `60 Hz`, `230 Hz`, `910 Hz`, `3.6 kHz`, and `14 kHz` (`-12 dB` to `+12 dB` in Q12 linear gains) with quick presets (`Flat`, `Vocal`, `Bass`, `Clear`) and per-band notes.
+- **Presets and UI:** JSON preset save, apply, multi-delete, import, export, and optional startup auto-apply. Includes a Material 3 4-tab layout with custom banner support, Dynamic Color, Light/Dark/AMOLED themes, and UI scaling.
+- **System integration:** Quick Settings tile (`DtsTileService`), Settings Sound entry (`IA_SETTINGS` + `SummaryProvider`), and boot restoration (`BootCompletedReceiver`).
+
+### 2. Rust AudioEffect Wrapper (`dtsaudio-rs`)
+
+`dtsaudio-rs` builds `libdtsaudio.so` (`vendor/lib/soundfx/libdtsaudio.so` and `vendor/lib64/soundfx/libdtsaudio.so`) via `rust_ffi_shared`. It implements the Android `audio_effect_library_t` and `effect_interface_s` ABI, manages the 7420-byte `DtsCache` parameter store, and delegates DSP calls to `libdts-eagle-shared.so`.
+
+### 3. Prebuilt Libraries (`prebuilt/`)
+
+`prebuilt/` ships 32-bit and 64-bit `libdts-eagle-shared.so` and `libdtsdsec.so`. `libdts-eagle-shared.so` is patched to read `ro.dts.model` instead of `ro.product.model` so license verification against `/vendor/etc/dts/dts-eagle.lic` succeeds without changing `PRODUCT_MODEL`.
 
 ## Device Tree Integration
 
-1. Clone this repository into `packages/apps/DtsSound`:
+1. Add this repository to your local manifest at `packages/apps/DtsSound`:
 
 ```xml
 <project path="packages/apps/DtsSound" name="RapStuff/android_device_dts_kj7" remote="github" revision="main" />
 ```
 
-2. Inherit `config.mk` in your device product makefile (e.g. `shinkai_kj7.mk` or `lineage_kj7.mk`):
+2. Inherit `config.mk` in your product makefile (for example `device_kj7.mk` or `lineage_kj7.mk`):
 
 ```makefile
 $(call inherit-product, packages/apps/DtsSound/config.mk)
 ```
 
+3. Set `ro.dts.model` in `vendor.prop` to match an authorized `android.ro.product.model://<sha1>` entry in `/vendor/etc/dts/dts-eagle.lic`:
+
+```properties
+ro.dts.model=TECNO KJ7
+```
+
+4. Register the effect in `audio_effects.xml`:
+
+```xml
+<libraries>
+    <library name="dtsaudio" path="libdtsaudio.so"/>
+</libraries>
+<effects>
+    <effect name="dtsaudio" library="dtsaudio" uuid="146edfc0-7ed2-11e4-80eb-0002a5d5c51b"/>
+</effects>
+```
+
 ## Vendor & SELinux Requirements
 
-- **Vendor Blobs & License:**
-  - `libdtsaudio.so` (`146edfc0-7ed2-11e4-80eb-0002a5d5c51b`), `libdts-eagle-shared.so`, `libdtsdsec.so`, and `/vendor/etc/dts/` (`dts-eagle.lic`, `customer.cfg`, tuning tables).
-  - `PRODUCT_MODEL` must match an authorized `android.ro.product.model://<sha1>` entry in `dts-eagle.lic` (e.g., `PRODUCT_MODEL := TECNO KJ7`).
-- **Init (`dts.rc`):**
-  - Ensure `/data/vendor/audio/dts` is created with `0771 audioserver audio` and `dts_audio_settings` is owned by `audioserver:audio`.
-- **SELinux:**
-  - Label `/data/vendor/audio/dts(/.*)?` as `vendor_dts_data_file` and `ro.vendor.dts.` as `vendor_dts_prop`, and allow `hal_audio_default` read/write/create access.
+- **Vendor files:** `/vendor/etc/dts/` (`dts-eagle.lic`, `customer.cfg`, `dts_audio_settings`, and route tuning tables) and `/vendor/etc/init/dts.rc` (creates `/data/vendor/audio/dts` with `0771 audioserver audio` and sets `audioserver:audio` ownership on `dts_audio_settings`). Do not duplicate `libdtsaudio`, `libdts-eagle-shared`, or `libdtsdsec` in `vendor/`.
+- **SELinux (`vendor`):** Label `/data/vendor/audio/dts(/.*)?` as `vendor_dts_data_file`, label `ro.dts.model`, `ro.vendor.dts.`, and `vendor.dts.audio.` as `vendor_dts_prop`, allow `vendor_init` to set `vendor_dts_prop` and manage `vendor_dts_data_file`, and allow `hal_audio_default` to read `vendor_dts_prop` and read/write `vendor_dts_data_file`.
 
 ## Building
 
 ```bash
 source build/envsetup.sh
-lunch <product>-<variant>
-m DtsSound
+lunch lineage_kj7-userdebug
+m DtsSound libdtsaudio
 ```
 
 ## License
