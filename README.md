@@ -1,6 +1,6 @@
 # DTS Sound (`com.rapli.dtssound`)
 
-DTS Sound is an AOSP and LineageOS audio effect controller and vendor wrapper package for **TECNO Spark 20 Pro+ (`kj7`)**. It pairs a privileged Jetpack Compose app (`DtsSound`), a Rust rewrite of `libdtsaudio.so` (`dtsaudio-rs`), and the prebuilt DTS Eagle V2 runtime libraries (`libdts-eagle-shared.so`, `libdtsdsec.so`).
+DTS Sound is an AOSP and LineageOS audio effect controller and vendor wrapper package for **TECNO Spark 20 Pro+ (`kj7`)** and compatible Transsion devices using DTS Eagle V2. It pairs a privileged Jetpack Compose app (`DtsSound`), a Rust rewrite of `libdtsaudio.so` (`dtsaudio-rs`), and the prebuilt DTS Eagle V2 runtime libraries (`libdts-eagle-shared.so`, `libdtsdsec.so`).
 
 ## Repository Layout
 
@@ -50,11 +50,19 @@ packages/apps/DtsSound/
 $(call inherit-product, packages/apps/DtsSound/config.mk)
 ```
 
-3. Set `ro.dts.model` in `vendor.prop` to match an authorized `android.ro.product.model://<sha1>` entry in `/vendor/etc/dts/dts-eagle.lic`:
+3. Set `ro.dts.model` to match an authorized `android.ro.product.model://<sha1>` entry in your device's `/vendor/etc/dts/dts-eagle.lic`, using either `DTS_MODEL` in your product makefile (for example `TECNO KJ7` on `kj7`):
+
+```makefile
+DTS_MODEL := TECNO KJ7
+```
+
+or `ro.dts.model` directly in `vendor.prop`:
 
 ```properties
 ro.dts.model=TECNO KJ7
 ```
+
+Do not set both at the same time to avoid duplicate property definitions.
 
 4. Register the effect in `audio_effects.xml`:
 
@@ -82,4 +90,6 @@ m DtsSound libdtsaudio
 
 ## License
 
-Licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+Source code in this repository (`DtsSound`, `dtsaudio-rs`, and build files) is licensed under the [Apache License, Version 2.0](LICENSE).
+
+Prebuilt shared libraries under `prebuilt/` (`libdts-eagle-shared.so` and `libdtsdsec.so`) remain proprietary binaries from the stock vendor firmware.
