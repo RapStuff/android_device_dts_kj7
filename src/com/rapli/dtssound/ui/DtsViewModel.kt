@@ -42,12 +42,6 @@ class DtsViewModel(application: Application) : AndroidViewModel(application) {
     init {
         DtsEffectService.start(application)
         controller.initialize()
-        val startupName = _startupPresetName.value
-        if (startupName.isNotEmpty()) {
-            _presets.value.firstOrNull { it.name == startupName }?.let { preset ->
-                controller.applyConfigPreset(preset.toConfig(), preset.name)
-            }
-        }
     }
 
     fun onToggleEnabled(enabled: Boolean) = controller.setEnabled(enabled)

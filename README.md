@@ -50,19 +50,13 @@ packages/apps/DtsSound/
 $(call inherit-product, packages/apps/DtsSound/config.mk)
 ```
 
-3. Set `ro.vendor.dts.model` to match an authorized `android.ro.product.model://<sha1>` entry in your device's `/vendor/etc/dts/dts-eagle.lic`, using either `DTS_MODEL` in your product makefile (for example `TECNO KJ7` on `kj7`):
-
-```makefile
-DTS_MODEL := TECNO KJ7
-```
-
-or `ro.vendor.dts.model` directly in `vendor.prop`:
+3. Set `ro.vendor.dts.model` in `vendor.prop` (via `TARGET_VENDOR_PROP`) to match an authorized `android.ro.product.model://<sha1>` entry in your device's `/vendor/etc/dts/dts-eagle.lic` (for example on `kj7`):
 
 ```properties
 ro.vendor.dts.model=TECNO KJ7
 ```
 
-Do not set both at the same time to avoid duplicate property definitions.
+Do not set `ro.vendor.dts.model` via `PRODUCT_VENDOR_PROPERTIES`, because Make/Soong splits whitespace-separated tokens in `PRODUCT_VENDOR_PROPERTIES` and truncates model names containing spaces.
 
 4. Register the effect in `audio_effects.xml`:
 

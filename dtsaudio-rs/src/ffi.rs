@@ -27,6 +27,13 @@ pub const AUDIO_FORMAT_PCM_16_BIT: u8 = 1;
 pub const AUDIO_FORMAT_PCM_32_BIT: u8 = 3;
 pub const AUDIO_FORMAT_PCM_FLOAT: u8 = 5;
 
+pub const EFFECT_BUFFER_ACCESS_WRITE: u8 = 0;
+pub const EFFECT_BUFFER_ACCESS_ACCUMULATE: u8 = 1;
+
+pub const GEQ_Q12_MIN: i32 = 0x2d5;
+pub const GEQ_Q12_MAX: i32 = 0x5a14;
+pub const GEQ_Q12_UNITY: u16 = 4096;
+
 pub const EINVAL: i32 = -22;
 pub const ENOSYS: i32 = -38;
 pub const ENOMEM: i32 = -12;
@@ -219,6 +226,8 @@ pub struct DtsPppApiInterface {
     >,
 }
 
+pub const EAGLE_PARAM_GEQ_10BAND_FAST: u32 = 0x1001_504c;
+pub const EAGLE_PARAM_GEQ_5BAND_FAST: u32 = 0x1001_5067;
 pub const EAGLE_PARAM_SR_IN: u32 = 0x1001_5141;
 pub const EAGLE_PARAM_CH_MASK_IN: u32 = 0x1001_5143;
 pub const EAGLE_PARAM_CH_MASK_OUT: u32 = 0x1001_5146;
@@ -226,7 +235,13 @@ pub const EAGLE_PARAM_FLUSH_INTERNAL: u32 = 0x1001_5148;
 pub const EAGLE_PARAM_FLUSH_CIRCULAR: u32 = 0x1001_5149;
 pub const EAGLE_PARAM_DESCRIPTION: u32 = 0x1001_514d;
 pub const EAGLE_PARAM_VERSION: u32 = 0x1001_514e;
+pub const EAGLE_PARAM_DIALOG_FAST: u32 = 0x1001_5203;
+pub const EAGLE_PARAM_HEADER_0: u32 = 0x1001_5207;
+pub const EAGLE_PARAM_HEADER_1: u32 = 0x1001_5208;
+pub const EAGLE_PARAM_HEADER_2: u32 = 0x1001_5209;
+pub const EAGLE_PARAM_HEADER_4: u32 = 0x1001_520b;
 pub const EAGLE_PARAM_CTRL_COEFFS_ALL: u32 = 0x1001_5217;
+pub const EAGLE_PARAM_BASS_FAST: u32 = 0x1001_6303;
 
 extern "C" {
     pub fn DTS_Eagle_API_InstallLicense(

@@ -70,9 +70,27 @@ class DtsController private constructor(private val appContext: Context) {
         scope.launch {
             if (!initialized) {
                 discoverInternal()
+                applyStartupPresetIfConfigured()
                 initialized = true
             }
             reconcileWithIntent(forceReattach = false)
+        }
+    }
+
+    private fun applyStartupPresetIfConfigured() {
+        val presetManager = DtsPresetManager(appContext)
+        val startupName = presetManager.startupPresetName
+        if (startupName.isEmpty()) return
+        val preset = presetManager.loadPresets().firstOrNull { it.name == startupName } ?: return
+        val config = preset.toConfig()
+        prefs.saveConfig(config)
+        updateState {
+            copy(
+                config = config,
+                eqPreset = DtsEqPreset.matchPreset(config.geqBandsDb),
+                activePresetName = preset.name,
+                lastError = null,
+            )
         }
     }
 
@@ -223,7 +241,16 @@ class DtsController private constructor(private val appContext: Context) {
                             reconcileWithIntent(forceReattach = true)
                         } else {
                             activeAdapter.applyConfig(caps, state.activeRoute, latestConfig)
-                            val rb = activeAdapter.readbackState(state.activeRoute)
+                            val prevRb = state.readback
+                            val needsReadback = prevRb == null ||
+                                prevRb.contentModeId != latestConfig.contentMode.nativeId ||
+                                prevRb.stereoModeId != latestConfig.stereoMode.nativeId ||
+                                prevRb.geqEnabled != latestConfig.geqEnabled
+                            val rb = if (needsReadback) {
+                                activeAdapter.readbackState(state.activeRoute)
+                            } else {
+                                prevRb
+                            }
                             updateState { copy(readback = rb, effectiveState = DtsEffectiveState.ON) }
                         }
                     } catch (e: DtsEffectException) {

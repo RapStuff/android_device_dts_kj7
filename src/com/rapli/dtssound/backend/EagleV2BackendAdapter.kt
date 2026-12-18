@@ -22,6 +22,8 @@ class EagleV2BackendAdapter : DtsBackendAdapter {
 
     private var processingHandle: DtsAudioEffect? = null
     private var lastDeviceMask: Int = DtsRoute.SPEAKER.defaultDeviceMask
+    private var lastAppliedRoute: DtsRoute? = null
+    private var lastAppliedConfig: DtsConfig? = null
 
     override fun discover(): DtsEngineDescriptor? {
         val effects = runCatching { AudioEffect.queryEffects() }.getOrNull() ?: return null
@@ -79,7 +81,7 @@ class EagleV2BackendAdapter : DtsBackendAdapter {
             )
         } catch (e: Throwable) {
             Log.w(TAG, "probeCapabilities fallback to descriptor defaults: ${e.message}")
-            DtsCapabilities(familyName = familyName, descriptor = descriptor)
+            DtsCapabilities(familyName = familyName, descriptor = descriptor, licenseValid = false)
         } finally {
             runCatching { control?.release() }
         }
@@ -102,8 +104,10 @@ class EagleV2BackendAdapter : DtsBackendAdapter {
         )
         try {
             lastDeviceMask = deviceMask
+            lastAppliedRoute = null
+            lastAppliedConfig = null
             effect.setIntParam(DtsEagleV2Params.SET_OUTPUT_DEVICE, deviceMask)
-            applyConfigInternal(effect, capabilities, route, config)
+            applyConfigInternal(effect, capabilities, route, config, forceAll = true)
             effect.setIntParam(DtsEagleV2Params.DTS_EAGLE_BYPASS, 0)
             effect.setIntParam(DtsEagleV2Params.SET_ENABLED, 1)
             effect.setFrameworkEnabled(true)
@@ -128,7 +132,7 @@ class EagleV2BackendAdapter : DtsBackendAdapter {
 
     override fun applyConfig(capabilities: DtsCapabilities, route: DtsRoute, config: DtsConfig) {
         val effect = processingHandle ?: return
-        applyConfigInternal(effect, capabilities, route, config)
+        applyConfigInternal(effect, capabilities, route, config, forceAll = false)
     }
 
     override fun readbackState(route: DtsRoute): DtsRuntimeReadback? {
@@ -147,6 +151,8 @@ class EagleV2BackendAdapter : DtsBackendAdapter {
     override fun detachCleanOff() {
         val effect = processingHandle ?: return
         processingHandle = null
+        lastAppliedRoute = null
+        lastAppliedConfig = null
         runCatching { effect.setIntParam(DtsEagleV2Params.SET_ENABLED, 0) }
         runCatching { effect.setIntParam(DtsEagleV2Params.DTS_EAGLE_BYPASS, 1) }
         runCatching { effect.setFrameworkEnabled(false) }
@@ -158,28 +164,36 @@ class EagleV2BackendAdapter : DtsBackendAdapter {
         capabilities: DtsCapabilities,
         route: DtsRoute,
         config: DtsConfig,
+        forceAll: Boolean,
     ) {
+        val prev = if (forceAll || lastAppliedRoute != route) null else lastAppliedConfig
         val modeId = config.contentMode.nativeId
-        effect.setIntParam(DtsEagleV2Params.SET_CONTENT_MODE_V2, modeId)
-        effect.setIntArrayParam(
-            DtsEagleV2Params.SET_STEREO_MODE_V2,
-            intArrayOf(route.nativeId, modeId, config.stereoMode.nativeId),
-        )
+        val modeChanged = prev == null || prev.contentMode != config.contentMode
+
+        if (modeChanged) {
+            effect.setIntParam(DtsEagleV2Params.SET_CONTENT_MODE_V2, modeId)
+        }
+        if (modeChanged || prev?.stereoMode != config.stereoMode) {
+            effect.setIntArrayParam(
+                DtsEagleV2Params.SET_STEREO_MODE_V2,
+                intArrayOf(route.nativeId, modeId, config.stereoMode.nativeId),
+            )
+        }
 
         if (capabilities.productType == 2) {
-            if (capabilities.bassBoostSupported) {
+            if (capabilities.bassBoostSupported && (modeChanged || prev?.bassBoost != config.bassBoost)) {
                 effect.setIntArrayParam(
                     DtsEagleV2Params.SET_BASSBOOST_ENABLE_V2,
                     intArrayOf(route.nativeId, modeId, if (config.bassBoost) 1 else 0),
                 )
             }
-            if (capabilities.trebleBoostSupported) {
+            if (capabilities.trebleBoostSupported && (modeChanged || prev?.trebleBoost != config.trebleBoost)) {
                 effect.setIntArrayParam(
                     DtsEagleV2Params.SET_TREBLEBOOST_ENABLE_V2,
                     intArrayOf(route.nativeId, modeId, if (config.trebleBoost) 1 else 0),
                 )
             }
-            if (capabilities.dialogBoostSupported) {
+            if (capabilities.dialogBoostSupported && (modeChanged || prev?.dialogBoost != config.dialogBoost)) {
                 effect.setIntArrayParam(
                     DtsEagleV2Params.SET_DIALOGBOOST_ENABLE_V2,
                     intArrayOf(route.nativeId, modeId, if (config.dialogBoost) 1 else 0),
@@ -188,12 +202,19 @@ class EagleV2BackendAdapter : DtsBackendAdapter {
         }
 
         if (capabilities.geq5Supported) {
-            effect.setIntParam(DtsEagleV2Params.SET_GEQ_ENABLED, if (config.geqEnabled) 1 else 0)
-            if (config.geqEnabled && config.geqBandsDb.size == 5) {
+            if (prev == null || prev.geqEnabled != config.geqEnabled) {
+                effect.setIntParam(DtsEagleV2Params.SET_GEQ_ENABLED, if (config.geqEnabled) 1 else 0)
+            }
+            if (config.geqEnabled && config.geqBandsDb.size == 5 &&
+                (prev == null || !prev.geqEnabled || prev.geqBandsDb != config.geqBandsDb)
+            ) {
                 val q12Gains = config.geqBandsDb.map { DtsAudioEffect.dbToQ12(it) }.toIntArray()
                 effect.setIntArrayParam(DtsEagleV2Params.SET_GEQ_5BAND_GAIN_ALL_V2, q12Gains)
             }
         }
+
+        lastAppliedRoute = route
+        lastAppliedConfig = config
     }
 
     private fun readbackInternal(effect: DtsAudioEffect, route: DtsRoute): DtsRuntimeReadback {

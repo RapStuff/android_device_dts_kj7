@@ -7,6 +7,7 @@ use crate::cache::with_global_state;
 use crate::effect::DtsObject;
 use crate::ffi::{
     log_info, EAGLE_PARAM_FLUSH_CIRCULAR, EAGLE_PARAM_FLUSH_INTERNAL, EINVAL, ENOSYS,
+    GEQ_Q12_MAX, GEQ_Q12_MIN,
 };
 
 const STRING_LEN_QUERY_MAGIC: i32 = 0x0a0b_0b0a;
@@ -70,8 +71,13 @@ pub unsafe fn handle_get_param(
     })
 }
 
-pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const u8) -> i32 {
-    if p_val.is_null() {
+pub unsafe fn handle_set_param(
+    obj: *mut DtsObject,
+    param_id: i32,
+    p_val: *const u8,
+    vsize: u32,
+) -> i32 {
+    if p_val.is_null() || vsize < 4 {
         return EINVAL;
     }
     let v0 = read_i32_unaligned(p_val);
@@ -81,9 +87,13 @@ pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const
             let enabled = v0 != 0;
             st.settings.hpx_enabled = enabled;
             let target_mode = if enabled { st.settings.content_mode } else { 2 };
-            st.reload_content_mode_blocks(target_mode);
+            if st.loaded_mode != target_mode {
+                st.reload_content_mode_blocks(target_mode);
+            }
             if enabled {
                 st.apply_settings_to_cache();
+            } else {
+                st.revision = st.revision.wrapping_add(1);
             }
             st.save_persisted();
             log_info(&format!("SET_ENABLED({v0})"));
@@ -96,6 +106,9 @@ pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const
             0
         }
         201 => {
+            if vsize < 12 {
+                return EINVAL;
+            }
             let r = (v0 as usize).min(3);
             let m = (read_i32_unaligned(p_val.add(4)) as usize).min(9);
             let mode = read_i32_unaligned(p_val.add(8));
@@ -105,6 +118,9 @@ pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const
             0
         }
         210 => {
+            if vsize < 12 {
+                return EINVAL;
+            }
             let r = (v0 as usize).min(3);
             let m = (read_i32_unaligned(p_val.add(4)) as usize).min(9);
             let en = read_i32_unaligned(p_val.add(8)) != 0;
@@ -114,6 +130,9 @@ pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const
             0
         }
         212 => {
+            if vsize < 12 {
+                return EINVAL;
+            }
             let r = (v0 as usize).min(3);
             let m = (read_i32_unaligned(p_val.add(4)) as usize).min(9);
             let en = read_i32_unaligned(p_val.add(8)) != 0;
@@ -123,6 +142,9 @@ pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const
             0
         }
         214 => {
+            if vsize < 12 {
+                return EINVAL;
+            }
             let r = (v0 as usize).min(3);
             let m = (read_i32_unaligned(p_val.add(4)) as usize).min(9);
             let en = read_i32_unaligned(p_val.add(8)) != 0;
@@ -132,8 +154,11 @@ pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const
             0
         }
         218 => {
+            if vsize < 20 {
+                return EINVAL;
+            }
             for i in 0..5 {
-                let g = read_i32_unaligned(p_val.add(i * 4)).clamp(0, 0x7fff) as u16;
+                let g = read_i32_unaligned(p_val.add(i * 4)).clamp(GEQ_Q12_MIN, GEQ_Q12_MAX) as u16;
                 st.settings.geq_5band_gains[i] = g;
             }
             st.apply_settings_to_cache();
@@ -144,20 +169,29 @@ pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const
             if v0 == 2 || !(1..=9).contains(&v0) {
                 return EINVAL;
             }
+            let mode_changed = st.settings.content_mode != v0;
             st.settings.content_mode = v0;
             if st.settings.hpx_enabled {
-                st.reload_content_mode_blocks(v0);
-                st.apply_settings_to_cache();
+                let reloaded = if st.loaded_mode != v0 {
+                    st.reload_content_mode_blocks(v0);
+                    true
+                } else {
+                    false
+                };
+                if mode_changed || reloaded {
+                    st.apply_settings_to_cache();
+                }
             }
             st.save_persisted();
             0
         }
         0x1005 => {
             let mask = v0 as u32;
-            if mask != 0x8000 {
+            if mask != 0x8000 && st.active_device_mask != mask {
                 st.active_device_mask = mask;
+                st.settings.dirty = true;
+                st.revision = st.revision.wrapping_add(1);
             }
-            st.settings.dirty = true;
             0
         }
         0x1006 => {
@@ -182,7 +216,11 @@ pub unsafe fn handle_set_param(obj: *mut DtsObject, param_id: i32, p_val: *const
                     }
                 }
             }
-            st.settings.bypass_enabled = v0 != 0;
+            let bypass = v0 != 0;
+            if st.settings.bypass_enabled != bypass {
+                st.settings.bypass_enabled = bypass;
+                st.revision = st.revision.wrapping_add(1);
+            }
             st.save_persisted();
             0
         }

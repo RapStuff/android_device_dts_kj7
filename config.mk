@@ -5,7 +5,3 @@ PRODUCT_PACKAGES += \
     libdtsaudio \
     libdts-eagle-shared \
     libdtsdsec
-
-ifneq ($(DTS_MODEL),)
-PRODUCT_VENDOR_PROPERTIES += ro.vendor.dts.model=$(DTS_MODEL)
-endif
