@@ -5,7 +5,7 @@ use std::ffi::{c_char, c_int, c_uint, c_void};
 pub const EFFECT_LIBRARY_TAG: u32 = 0x4145_4c54; // 'A','E','L','T' -> 54 4c 45 41 in LE memory
 pub const EFFECT_LIBRARY_API_VERSION: u32 = 0x0003_0000;
 pub const EFFECT_CONTROL_API_VERSION: u32 = 0x0002_0000;
-pub const EFFECT_DESCRIPTOR_FLAGS: u32 = 0x0004_0001;
+pub const EFFECT_DESCRIPTOR_FLAGS: u32 = 0x0004_0010; // EFFECT_FLAG_TYPE_INSERT | EFFECT_FLAG_INSERT_LAST | EFFECT_FLAG_AUDIO_MODE_IND
 
 pub const EFFECT_CMD_INIT: u32 = 0;
 pub const EFFECT_CMD_SET_CONFIG: u32 = 1;
@@ -28,7 +28,9 @@ pub const AUDIO_FORMAT_PCM_32_BIT: u8 = 3;
 pub const AUDIO_FORMAT_PCM_FLOAT: u8 = 5;
 
 pub const EFFECT_BUFFER_ACCESS_WRITE: u8 = 0;
-pub const EFFECT_BUFFER_ACCESS_ACCUMULATE: u8 = 1;
+pub const EFFECT_BUFFER_ACCESS_READ: u8 = 1;
+pub const EFFECT_BUFFER_ACCESS_ACCUMULATE: u8 = 2;
+pub const EAGLE_PCM_FORMAT_F32: u32 = 0;
 
 pub const GEQ_Q12_MIN: i32 = 0x2d5;
 pub const GEQ_Q12_MAX: i32 = 0x5a14;
@@ -216,11 +218,11 @@ pub struct DtsPppApiInterface {
         unsafe extern "C" fn(
             pipeline: *mut c_void,
             in_chans: *const *const f32,
-            num_in_ch: c_uint,
-            mode: c_uint,
+            in_stride: c_uint,
+            in_format: c_uint,
             out_chans: *const *mut f32,
-            out_type: c_uint,
-            num_out_ch: c_uint,
+            out_stride: c_uint,
+            out_format: c_uint,
             num_frames: c_uint,
         ) -> c_int,
     >,
@@ -268,11 +270,11 @@ extern "C" {
     pub fn DTS_EaglePipeline_API_Process(
         pipeline: *mut c_void,
         in_chans: *const *const f32,
-        num_in_ch: c_uint,
-        mode: c_uint,
+        in_stride: c_uint,
+        in_format: c_uint,
         out_chans: *const *mut f32,
-        out_type: c_uint,
-        num_out_ch: c_uint,
+        out_stride: c_uint,
+        out_format: c_uint,
         num_frames: c_uint,
     ) -> c_int;
 

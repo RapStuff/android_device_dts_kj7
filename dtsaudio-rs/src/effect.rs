@@ -556,6 +556,11 @@ pub unsafe extern "C" fn dts_process(
     while offset < frames {
         let chunk = (frames - offset).min(MAX_CHUNK_FRAMES);
         deinterleave_to_planar(in_b, offset, chunk, in_ch, obj.in_format, &mut obj.planar_in);
+        if chunk < MAX_CHUNK_FRAMES {
+            for c in 0..in_ch {
+                obj.planar_in[c][chunk..].fill(0.0);
+            }
+        }
 
         let mut lim_ptrs: [*mut f32; 8] = [ptr::null_mut(); 8];
         for c in 0..in_ch {
@@ -582,11 +587,11 @@ pub unsafe extern "C" fn dts_process(
         let rc = DTS_EaglePipeline_API_Process(
             obj.pipeline,
             in_ptrs.as_ptr(),
-            in_ch as u32,
-            0,
+            1,
+            EAGLE_PCM_FORMAT_F32,
             out_ptrs.as_ptr(),
-            2,
-            2,
+            1,
+            EAGLE_PCM_FORMAT_F32,
             chunk as u32,
         );
         if rc != 0 {
