@@ -6,6 +6,7 @@
 -->
 <resources>
     <string name="dts_app_name">DTS Sound</string>
+    <string name="dts_badge_label">DTS:X</string>
     <string name="dts_back">Back</string>
     <string name="dts_tab_home">DTS</string>
     <string name="dts_tab_presets">Presets</string>
