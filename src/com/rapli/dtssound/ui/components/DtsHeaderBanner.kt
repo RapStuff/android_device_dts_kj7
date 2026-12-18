@@ -15,20 +15,17 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -39,16 +36,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawText
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rapli.dtssound.R
 import kotlinx.coroutines.Dispatchers
@@ -136,61 +128,32 @@ fun DtsHeaderBanner(
                 ),
         )
 
-        Row(
+        DtsXBadge(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DtsXBadge(
-                outlineColor = MaterialTheme.colorScheme.secondary,
-            )
-        }
+        )
     }
 }
 
 @Composable
 private fun DtsXBadge(
-    outlineColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val strokePx = with(density) { 2.dp.toPx() }
-    val textStyle = MaterialTheme.typography.labelMedium.copy(
-        fontWeight = FontWeight.Black,
-        letterSpacing = 0.5.sp,
-    )
-    val badgeLabel = stringResource(R.string.dts_badge_label)
-    val textLayout = remember(textMeasurer, textStyle, badgeLabel) {
-        textMeasurer.measure(badgeLabel, textStyle.copy(color = Color.White))
-    }
-    Box(
+    // Matches the KernelSU manager status pill color/fill, but kept as a pill
+    // shape (RoundedCornerShape(50)) so the badge stays rounded.
+    val cs = MaterialTheme.colorScheme
+    Text(
+        text = stringResource(R.string.dts_badge_label),
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSecondaryContainer,
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.55f))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Canvas(
-            modifier = Modifier.size(
-                width = with(density) { (textLayout.size.width + strokePx * 2f).toDp() },
-                height = with(density) { (textLayout.size.height + strokePx * 2f).toDp() },
-            ),
-        ) {
-            // Fake outline: stamp the glyph fill around the perimeter in the Material You
-            // outline color, then draw the white fill on top.
-            val base = Offset(strokePx, strokePx)
-            val offsets = listOf(
-                Offset(strokePx, 0f), Offset(-strokePx, 0f), Offset(0f, strokePx), Offset(0f, -strokePx),
-                Offset(strokePx * 0.7f, strokePx * 0.7f), Offset(-strokePx * 0.7f, strokePx * 0.7f),
-                Offset(strokePx * 0.7f, -strokePx * 0.7f), Offset(-strokePx * 0.7f, -strokePx * 0.7f),
+            .background(
+                color = cs.onSecondaryContainer.copy(alpha = 0.15f),
+                shape = RoundedCornerShape(50),
             )
-            offsets.forEach { off ->
-                drawText(textLayout, color = outlineColor, topLeft = base + off)
-            }
-            drawText(textLayout, color = Color.White, topLeft = base)
-        }
-    }
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    )
 }
 
 @Composable
