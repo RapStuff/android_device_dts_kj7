@@ -34,7 +34,7 @@ packages/apps/DtsSound/
 
 ### 3. Prebuilt Libraries (`prebuilt/`)
 
-`prebuilt/` ships 32-bit and 64-bit `libdts-eagle-shared.so` and `libdtsdsec.so`. `libdts-eagle-shared.so` is patched to read `ro.vendor.dts.m` instead of `ro.product.model` so license verification against `/vendor/etc/dts/dts-eagle.lic` succeeds without changing `PRODUCT_MODEL`.
+`prebuilt/` ships 32-bit and 64-bit `libdts-eagle-shared.so` and `libdtsdsec.so`. `libdts-eagle-shared.so` is patched to read `ro.vendor.dts.model` instead of `ro.product.model` so license verification against `/vendor/etc/dts/dts-eagle.lic` succeeds without changing `PRODUCT_MODEL`.
 
 ## Device Tree Integration
 
@@ -50,16 +50,16 @@ packages/apps/DtsSound/
 $(call inherit-product, packages/apps/DtsSound/config.mk)
 ```
 
-3. Set `ro.vendor.dts.m` to match an authorized `android.ro.product.model://<sha1>` entry in your device's `/vendor/etc/dts/dts-eagle.lic`, using either `DTS_MODEL` in your product makefile (for example `TECNO KJ7` on `kj7`):
+3. Set `ro.vendor.dts.model` to match an authorized `android.ro.product.model://<sha1>` entry in your device's `/vendor/etc/dts/dts-eagle.lic`, using either `DTS_MODEL` in your product makefile (for example `TECNO KJ7` on `kj7`):
 
 ```makefile
 DTS_MODEL := TECNO KJ7
 ```
 
-or `ro.vendor.dts.m` directly in `vendor.prop`:
+or `ro.vendor.dts.model` directly in `vendor.prop`:
 
 ```properties
-ro.vendor.dts.m=TECNO KJ7
+ro.vendor.dts.model=TECNO KJ7
 ```
 
 Do not set both at the same time to avoid duplicate property definitions.
@@ -78,7 +78,7 @@ Do not set both at the same time to avoid duplicate property definitions.
 ## Vendor & SELinux Requirements
 
 - **Vendor files:** `/vendor/etc/dts/` (`dts-eagle.lic`, `customer.cfg`, `dts_audio_settings`, and route tuning tables) and `/vendor/etc/init/dts.rc` (creates `/data/vendor/audio/dts` with `0771 audioserver audio` and sets `audioserver:audio` ownership on `dts_audio_settings`). Do not duplicate `libdtsaudio`, `libdts-eagle-shared`, or `libdtsdsec` in `vendor/`.
-- **SELinux (`vendor`):** Label `/data/vendor/audio/dts(/.*)?` as `vendor_dts_data_file`, label `ro.vendor.dts.m`, `ro.vendor.dts.`, and `vendor.dts.audio.` as `vendor_dts_prop`, allow `vendor_init` to set `vendor_dts_prop` and manage `vendor_dts_data_file`, and allow `hal_audio_default` to read `vendor_dts_prop` and read/write `vendor_dts_data_file`.
+- **SELinux (`vendor`):** Label `/data/vendor/audio/dts(/.*)?` as `vendor_dts_data_file`, label `ro.vendor.dts.model`, `ro.vendor.dts.`, and `vendor.dts.audio.` as `vendor_dts_prop`, allow `vendor_init` to set `vendor_dts_prop` and manage `vendor_dts_data_file`, and allow `hal_audio_default` to read `vendor_dts_prop` and read/write `vendor_dts_data_file`.
 
 ## Building
 

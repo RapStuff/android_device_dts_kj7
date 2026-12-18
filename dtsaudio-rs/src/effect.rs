@@ -183,7 +183,7 @@ unsafe fn init_eagle_pipeline(obj: &mut DtsObject) -> i32 {
     });
     if lic_rc != 0 {
         log_err(&format!(
-            "DTS_Eagle_API_InstallLicense failed with {lic_rc} (check ro.vendor.dts.m)"
+            "DTS_Eagle_API_InstallLicense failed with {lic_rc} (check ro.vendor.dts.model)"
         ));
         DTS_EaglePipeline_API_Destroy(obj.pipeline);
         obj.pipeline = ptr::null_mut();
