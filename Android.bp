@@ -36,26 +36,26 @@ android_app {
         "androidx.transition_transition",
         "kotlinx-coroutines-android",
         "kotlinx-coroutines-core",
-        "ucrop",
-        "okhttp",
-        "okio",
+        "dtssound_ucrop",
+        "dtssound_okhttp",
+        "dtssound_okio",
     ],
 
     required: ["preinstalled-packages-platform-dtssound.xml"],
 }
 
 android_library_import {
-    name: "ucrop",
+    name: "dtssound_ucrop",
     aars: ["libs/ucrop-2.2.11.aar"],
 }
 
 java_import {
-    name: "okhttp",
+    name: "dtssound_okhttp",
     jars: ["libs/okhttp-4.12.0.jar"],
 }
 
 java_import {
-    name: "okio",
+    name: "dtssound_okio",
     jars: ["libs/okio-jvm-3.6.0.jar"],
 }
 
