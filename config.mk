@@ -7,5 +7,5 @@ PRODUCT_PACKAGES += \
     libdtsdsec
 
 ifneq ($(DTS_MODEL),)
-PRODUCT_VENDOR_PROPERTIES += ro.dts.model=$(DTS_MODEL)
+PRODUCT_VENDOR_PROPERTIES += ro.vendor.dts.m=$(DTS_MODEL)
 endif
