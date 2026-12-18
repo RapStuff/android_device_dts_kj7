@@ -78,5 +78,9 @@
             android:name=".controller.SummaryProvider"
             android:authorities="com.rapli.dtssound.summary"
             android:exported="true" />
+
+        <activity
+            android:name="com.yalantis.ucrop.UCropActivity"
+            android:theme="@style/Theme.DtsSound.UCrop" />
     </application>
 </manifest>

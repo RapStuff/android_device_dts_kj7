@@ -6,6 +6,7 @@
 
 package com.rapli.dtssound.ui
 
+import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,6 +71,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,8 +89,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yalantis.ucrop.UCrop
+import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.rapli.dtssound.controller.DtsUserPreset
 import com.rapli.dtssound.ui.components.DtsSlider
 import com.rapli.dtssound.ui.components.DtsTab
@@ -142,6 +149,37 @@ fun DtsSettingsScreen(
 
     val scope = rememberCoroutineScope()
     var isSavingHeader by remember { mutableStateOf(false) }
+    var pendingCropPath by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val cropLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val cropPath = pendingCropPath
+        pendingCropPath = null
+        scope.launch {
+            isSavingHeader = true
+            try {
+                if (result.resultCode == Activity.RESULT_OK) {
+                    val uri = requireNotNull(result.data?.let { UCrop.getOutput(it) }) {
+                        "The cropped image is unavailable."
+                    }
+                    onUpdateCustomHeaderUri(context.saveHeaderImage(uri.toString()))
+                } else if (result.resultCode == UCrop.RESULT_ERROR) {
+                    onReportError(
+                        result.data?.let { UCrop.getError(it) }?.message
+                            ?: "Cannot crop the selected image.",
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onReportError("Cannot save header image: ${e.message}")
+            } finally {
+                withContext(NonCancellable + Dispatchers.IO) { cropPath?.let { File(it).delete() } }
+                isSavingHeader = false
+            }
+        }
+    }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
@@ -150,11 +188,34 @@ fun DtsSettingsScreen(
             scope.launch {
                 isSavingHeader = true
                 try {
-                    onUpdateCustomHeaderUri(context.saveHeaderImage(uri.toString()))
+                    val mimeType = withContext(Dispatchers.IO) { context.contentResolver.getType(uri) }
+                    if (mimeType?.contains("gif", ignoreCase = true) == true) {
+                        onUpdateCustomHeaderUri(context.saveHeaderImage(uri.toString()))
+                    } else {
+                        val destination = withContext(Dispatchers.IO) {
+                            File.createTempFile("cropped_header_", ".jpg", context.cacheDir)
+                        }
+                        pendingCropPath = destination.absolutePath
+                        val options = UCrop.Options().apply {
+                            setToolbarColor(cs.surface.toArgb())
+                            setToolbarWidgetColor(cs.onSurface.toArgb())
+                            setActiveControlsWidgetColor(cs.primary.toArgb())
+                            setRootViewBackgroundColor(cs.surface.toArgb())
+                            setCropFrameColor(cs.primary.toArgb())
+                            setFreeStyleCropEnabled(true)
+                        }
+                        val uCrop = UCrop.of(uri, Uri.fromFile(destination))
+                            .withAspectRatio(16f, 9f)
+                            .withMaxResultSize(1600, 900)
+                            .withOptions(options)
+                        cropLauncher.launch(uCrop.getIntent(context))
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    onReportError("Cannot save header image: ${e.message}")
+                    onReportError("Cannot open header image: ${e.message}")
+                    withContext(Dispatchers.IO) { pendingCropPath?.let { File(it).delete() } }
+                    pendingCropPath = null
                 } finally {
                     isSavingHeader = false
                 }
@@ -302,7 +363,7 @@ fun DtsSettingsScreen(
                         ExpressiveListItem(
                             onClick = { if (!isSavingHeader) imagePickerLauncher.launch("image/*") },
                             headlineContent = { Text("Select Image or GIF", color = cs.onSurface) },
-                            supportingContent = { Text("Static image or animated GIF", color = cs.onSurfaceVariant) },
+                            supportingContent = { Text("16:9 crop or animated GIF", color = cs.onSurfaceVariant) },
                             leadingContent = {
                                 Icon(Icons.Filled.Image, contentDescription = "Select Banner", tint = cs.primary)
                             },
