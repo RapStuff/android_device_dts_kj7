@@ -56,17 +56,22 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DeveloperBoard
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.SurroundSound
+import androidx.compose.material.icons.filled.Troubleshoot
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -90,6 +95,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -108,6 +114,7 @@ import com.rapli.dtssound.R
 import com.rapli.dtssound.backend.DtsContentMode
 import com.rapli.dtssound.backend.DtsEqPreset
 import com.rapli.dtssound.backend.DtsRoute
+import com.rapli.dtssound.backend.DtsRuntimeReadback
 import com.rapli.dtssound.backend.DtsStereoMode
 import com.rapli.dtssound.controller.DtsEffectiveState
 import com.rapli.dtssound.controller.DtsUiState
@@ -118,6 +125,7 @@ import com.rapli.dtssound.ui.components.DtsPresetScreen
 import com.rapli.dtssound.ui.components.DtsTab
 import com.rapli.dtssound.ui.components.ExpressiveDropdownItem
 import com.rapli.dtssound.ui.components.ExpressiveList
+import com.rapli.dtssound.ui.components.ExpressiveListItem
 import com.rapli.dtssound.ui.components.ExpressiveSwitchItem
 import com.rapli.dtssound.ui.components.NewPresetInputDialog
 import com.rapli.dtssound.ui.components.TonalCard
@@ -1045,56 +1053,282 @@ private fun TelemetryTileCard(
 @Composable
 private fun DiagnosticsSheetContent(state: DtsUiState) {
     val caps = state.capabilities
+    val cs = MaterialTheme.colorScheme
+    val isActive = state.effectiveState == DtsEffectiveState.ON
+    val statusContainer = when (state.effectiveState) {
+        DtsEffectiveState.ON -> cs.secondaryContainer
+        DtsEffectiveState.ERROR, DtsEffectiveState.UNSUPPORTED -> cs.errorContainer
+        else -> cs.surfaceContainerHigh
+    }
+    val statusContent = when (state.effectiveState) {
+        DtsEffectiveState.ON -> cs.onSecondaryContainer
+        DtsEffectiveState.ERROR, DtsEffectiveState.UNSUPPORTED -> cs.onErrorContainer
+        else -> cs.onSurface
+    }
+    val statusTitle = when (state.effectiveState) {
+        DtsEffectiveState.ON -> stringResource(R.string.dts_status_on)
+        DtsEffectiveState.BYPASSED_ROUTE -> stringResource(R.string.dts_status_bypassed)
+        DtsEffectiveState.UNSUPPORTED -> stringResource(R.string.dts_status_unavailable)
+        DtsEffectiveState.ERROR -> stringResource(R.string.dts_status_error)
+        else -> stringResource(R.string.dts_status_off)
+    }
+    val routeLabel = when (state.activeRoute) {
+        DtsRoute.SPEAKER -> stringResource(R.string.dts_route_speaker)
+        DtsRoute.LINE_OUT -> stringResource(R.string.dts_route_wired)
+        DtsRoute.BLUETOOTH -> stringResource(R.string.dts_route_bluetooth)
+        DtsRoute.USB -> stringResource(R.string.dts_route_usb)
+    }
+    val licenseValue = when {
+        caps == null -> stringResource(R.string.dts_diag_unavailable)
+        caps.licenseValid -> stringResource(R.string.dts_diag_valid)
+        else -> stringResource(R.string.dts_diag_invalid)
+    }
+    val onOff = listOf(
+        stringResource(R.string.dts_diag_off),
+        stringResource(R.string.dts_diag_on),
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = stringResource(R.string.dts_diagnostics_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
-        HorizontalDivider()
-        DiagnosticRow(stringResource(R.string.dts_diag_engine), caps?.descriptor?.name ?: "None")
-        DiagnosticRow(stringResource(R.string.dts_diag_uuid), caps?.descriptor?.implUuid?.toString() ?: "—")
-        DiagnosticRow(stringResource(R.string.dts_diag_versions), caps?.versionsSummary?.ifBlank { "—" } ?: "—")
-        DiagnosticRow(
-            stringResource(R.string.dts_diag_license),
-            when {
-                caps == null -> "—"
-                caps.licenseValid -> "Valid"
-                else -> "Invalid"
-            },
-        )
-        DiagnosticRow(
-            stringResource(R.string.dts_diag_route),
-            "${state.activeRoute.name} (0x${state.activeDeviceMask.toString(16)})",
-        )
-        DiagnosticRow(stringResource(R.string.dts_diag_state), state.effectiveState.name)
-        state.readback?.let { rb ->
-            DiagnosticRow(
-                stringResource(R.string.dts_diag_readback),
-                "hpx=${rb.hpxEnabled}, bypass=${rb.bypassEnabled}, mode=${rb.contentModeId}, stereo=${rb.stereoModeId}",
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Troubleshoot,
+                contentDescription = null,
+                tint = cs.primary,
+            )
+            Text(
+                text = stringResource(R.string.dts_diagnostics_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
+
+        TonalCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            containerColor = statusContainer,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = if (isActive) Icons.Filled.CheckCircle else Icons.Filled.PowerSettingsNew,
+                    contentDescription = null,
+                    tint = statusContent,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = statusTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = statusContent,
+                    )
+                    Text(
+                        text = "$routeLabel · 0x${state.activeDeviceMask.toString(16)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = statusContent.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .background(
+                            color = statusContent.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(50),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    Text(
+                        text = state.effectiveState.name,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = statusContent,
+                    )
+                }
+            }
+        }
+
+        ExpressiveList(
+            title = stringResource(R.string.dts_diag_section_engine),
+            content = listOf(
+                {
+                    DiagnosticItem(
+                        icon = Icons.Filled.DeveloperBoard,
+                        label = stringResource(R.string.dts_diag_engine),
+                        value = caps?.descriptor?.name ?: stringResource(R.string.dts_diag_none),
+                    )
+                },
+                {
+                    DiagnosticItem(
+                        icon = Icons.Filled.Fingerprint,
+                        label = stringResource(R.string.dts_diag_uuid),
+                        value = caps?.descriptor?.implUuid?.toString() ?: "—",
+                    )
+                },
+                {
+                    DiagnosticItem(
+                        icon = Icons.Filled.Widgets,
+                        label = stringResource(R.string.dts_diag_versions),
+                        value = caps?.versionsSummary?.ifBlank { "—" } ?: "—",
+                    )
+                },
+                {
+                    DiagnosticItem(
+                        icon = Icons.Filled.GppGood,
+                        label = stringResource(R.string.dts_diag_license),
+                        value = licenseValue,
+                        valueTint = when {
+                            caps == null -> null
+                            caps.licenseValid -> cs.primary
+                            else -> cs.error
+                        },
+                    )
+                },
+            ),
+        )
+
+        ExpressiveList(
+            title = stringResource(R.string.dts_diag_section_path),
+            content = listOf(
+                {
+                    DiagnosticItem(
+                        icon = Icons.Filled.Route,
+                        label = stringResource(R.string.dts_diag_route),
+                        value = "$routeLabel (0x${state.activeDeviceMask.toString(16)})",
+                    )
+                },
+                {
+                    DiagnosticItem(
+                        icon = Icons.Filled.Info,
+                        label = stringResource(R.string.dts_diag_state),
+                        value = state.effectiveState.name,
+                    )
+                },
+            ),
+        )
+
+        val rb = state.readback
+        ExpressiveList(
+            title = stringResource(R.string.dts_diag_section_readback),
+            content = if (rb == null) {
+                listOf(
+                    {
+                        DiagnosticItem(
+                            icon = Icons.Filled.Tune,
+                            label = stringResource(R.string.dts_diag_readback),
+                            value = stringResource(R.string.dts_diag_unavailable),
+                        )
+                    },
+                )
+            } else {
+                listOf(
+                    {
+                        DiagnosticItem(
+                            icon = Icons.Filled.PowerSettingsNew,
+                            label = stringResource(R.string.dts_diag_hpx),
+                            value = onOff[if (rb.hpxEnabled) 1 else 0],
+                        )
+                    },
+                    {
+                        DiagnosticItem(
+                            icon = Icons.Filled.RecordVoiceOver,
+                            label = stringResource(R.string.dts_diag_bypass),
+                            value = onOff[if (rb.bypassEnabled) 1 else 0],
+                        )
+                    },
+                    {
+                        DiagnosticItem(
+                            icon = Icons.Filled.GraphicEq,
+                            label = stringResource(R.string.dts_diag_geq),
+                            value = onOff[if (rb.geqEnabled) 1 else 0],
+                        )
+                    },
+                    {
+                        DiagnosticItem(
+                            icon = Icons.Filled.SurroundSound,
+                            label = stringResource(R.string.dts_diag_mode),
+                            value = contentModeLabel(rb),
+                        )
+                    },
+                    {
+                        DiagnosticItem(
+                            icon = Icons.Filled.Tune,
+                            label = stringResource(R.string.dts_diag_stereo),
+                            value = stereoModeLabel(rb),
+                        )
+                    },
+                )
+            },
+        )
     }
 }
 
 @Composable
-private fun DiagnosticRow(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun DiagnosticItem(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    valueTint: Color? = null,
+) {
+    val cs = MaterialTheme.colorScheme
+    ExpressiveListItem(
+        headlineContent = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = cs.onSurface,
+            )
+        },
+        supportingContent = {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = valueTint ?: cs.onSurfaceVariant,
+            )
+        },
+        leadingContent = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = cs.primary,
+            )
+        },
+    )
+}
+
+@Composable
+private fun contentModeLabel(rb: DtsRuntimeReadback): String {
+    val mode = DtsContentMode.fromNativeId(rb.contentModeId)
+    val name = when (mode) {
+        DtsContentMode.MUSIC -> stringResource(R.string.dts_mode_music)
+        DtsContentMode.MOVIE -> stringResource(R.string.dts_mode_movie)
+        DtsContentMode.GAME -> stringResource(R.string.dts_mode_game)
     }
+    return "$name (${rb.contentModeId})"
+}
+
+@Composable
+private fun stereoModeLabel(rb: DtsRuntimeReadback): String {
+    val stereo = DtsStereoMode.fromNativeId(rb.stereoModeId)
+    val name = when (stereo) {
+        DtsStereoMode.FRONT -> stringResource(R.string.dts_stereo_front)
+        DtsStereoMode.WIDE -> stringResource(R.string.dts_stereo_wide)
+        DtsStereoMode.TRADITIONAL -> stringResource(R.string.dts_stereo_traditional)
+    }
+    return "$name (${rb.stereoModeId})"
 }

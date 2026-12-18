@@ -96,4 +96,19 @@
     <string name="dts_diag_route">Active Route</string>
     <string name="dts_diag_state">Effective State</string>
     <string name="dts_diag_readback">Native Readback</string>
+    <string name="dts_diag_section_status">Status</string>
+    <string name="dts_diag_section_engine">Identity &amp; License</string>
+    <string name="dts_diag_section_path">Audio Path</string>
+    <string name="dts_diag_section_readback">Native Readback</string>
+    <string name="dts_diag_none">None</string>
+    <string name="dts_diag_unavailable">Unavailable</string>
+    <string name="dts_diag_valid">Valid</string>
+    <string name="dts_diag_invalid">Invalid</string>
+    <string name="dts_diag_on">On</string>
+    <string name="dts_diag_off">Off</string>
+    <string name="dts_diag_hpx">HPX</string>
+    <string name="dts_diag_bypass">Bypass</string>
+    <string name="dts_diag_geq">GEQ</string>
+    <string name="dts_diag_mode">Mode</string>
+    <string name="dts_diag_stereo">Stereo</string>
 </resources>
