@@ -5,10 +5,10 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
-    <string name="dts_app_name">DTS Sound</string>
-    <string name="dts_badge_label">DTS:X</string>
+    <string name="dts_app_name" translatable="false">DTS Sound</string>
+    <string name="dts_badge_label" translatable="false">DTS:X</string>
     <string name="dts_back">Back</string>
-    <string name="dts_tab_home">DTS</string>
+    <string name="dts_tab_home" translatable="false">DTS</string>
     <string name="dts_tab_presets">Presets</string>
     <string name="dts_tab_settings">Settings</string>
     <string name="dts_refresh">Refresh Status</string>
@@ -38,7 +38,7 @@
     <string name="dts_mode_music_desc">Balanced tonal clarity and stereo depth for music</string>
     <string name="dts_mode_movie">Movie</string>
     <string name="dts_mode_movie_desc">Expanded surround stage and cinematic dynamics</string>
-    <string name="dts_mode_game">Game</string>
+    <string name="dts_mode_game" translatable="false">Game</string>
     <string name="dts_mode_game_desc">Crisp spatial cues and heightened positional detail</string>
 
     <string name="dts_section_stereo">Stereo Widening</string>
@@ -46,13 +46,13 @@
     <string name="dts_stereo_front_desc">Focused forward soundstage with tight center image</string>
     <string name="dts_stereo_wide">Wide</string>
     <string name="dts_stereo_wide_desc">Broad lateral expansion for spacious playback</string>
-    <string name="dts_stereo_traditional">Natural</string>
+    <string name="dts_stereo_traditional" translatable="false">Natural</string>
     <string name="dts_stereo_traditional_desc">True-to-source acoustic stereo balance</string>
 
     <string name="dts_section_enhancements">Enhancements</string>
-    <string name="dts_bass_title">Bass Boost</string>
+    <string name="dts_bass_title" translatable="false">Bass Boost</string>
     <string name="dts_bass_subtitle">Deepen low-frequency punch</string>
-    <string name="dts_treble_title">Treble Boost</string>
+    <string name="dts_treble_title" translatable="false">Treble Boost</string>
     <string name="dts_treble_subtitle">Enhance upper-frequency sparkle</string>
     <string name="dts_dialog_title">Dialog Clarity</string>
     <string name="dts_dialog_subtitle">Bring vocals and speech forward</string>
@@ -63,16 +63,16 @@
     <string name="dts_eq_flat_desc">Neutral studio reference curve with 0 dB across all bands.</string>
     <string name="dts_eq_vocal">Vocal</string>
     <string name="dts_eq_vocal_desc">Lifts midrange presence (910 Hz &amp; 3.6 kHz) for speech and lead vocals.</string>
-    <string name="dts_eq_bass">Bass</string>
+    <string name="dts_eq_bass" translatable="false">Bass</string>
     <string name="dts_eq_bass_desc">Boosts sub-bass punch (60 Hz) and warmth (230 Hz) with crisp highs.</string>
     <string name="dts_eq_clear">Clear</string>
     <string name="dts_eq_clear_desc">Enhances upper presence (3.6 kHz) and air (14 kHz) for airy detail.</string>
     <string name="dts_eq_custom_desc">Custom user curve tuned per frequency band.</string>
-    <string name="dts_eq_reset">Reset</string>
+    <string name="dts_eq_reset" translatable="false">Reset</string>
     <string name="dts_eq_presets_section">Quick EQ Presets</string>
     <string name="dts_eq_bands_section">Frequency Bands</string>
     <string name="dts_eq_guide_section">Tuning Guide</string>
-    <string name="dts_eq_band_60_role">Sub-Bass &amp; Punch</string>
+    <string name="dts_eq_band_60_role" translatable="false">Sub-Bass &amp; Punch</string>
     <string name="dts_eq_band_60_desc">Controls deep kick-drum weight, bassline rumble, and low-end impact. Excess boost may clip small phone speakers at max volume.</string>
     <string name="dts_eq_band_230_role">Low-Mid &amp; Warmth</string>
     <string name="dts_eq_band_230_desc">Adds body to guitars, cellos, and lower vocals. Cutting 1–3 dB cleans up boxy or muddy sound.</string>
@@ -80,7 +80,7 @@
     <string name="dts_eq_band_910_desc">Shapes vocal core, dialogue intelligibility, and lead instruments without harshness.</string>
     <string name="dts_eq_band_3k6_role">Presence &amp; Clarity</string>
     <string name="dts_eq_band_3k6_desc">Brings vocal consonants, snare snap, and gaming footsteps forward. Keep moderate to avoid ear fatigue.</string>
-    <string name="dts_eq_band_14k_role">Brilliance &amp; Air</string>
+    <string name="dts_eq_band_14k_role" translatable="false">Brilliance &amp; Air</string>
     <string name="dts_eq_band_14k_desc">Controls cymbal shimmer, spatial ambience, and high-frequency sparkle.</string>
     <string name="dts_eq_guide_native_title">Q12 Hardware Gain Mapping</string>
     <string name="dts_eq_guide_native_desc">Each slider maps -12 dB to +12 dB directly to DTS Eagle V2 Q12 linear gain (0x2D5 to 0x5A14) inside the audio HAL.</string>
@@ -89,26 +89,26 @@
     <string name="dts_save_preset">Save Preset</string>
 
     <string name="dts_diagnostics_title">Engine Diagnostics</string>
-    <string name="dts_diag_engine">Engine</string>
+    <string name="dts_diag_engine" translatable="false">Engine</string>
     <string name="dts_diag_uuid">Effect UUID</string>
     <string name="dts_diag_versions">Versions</string>
     <string name="dts_diag_license">License</string>
     <string name="dts_diag_route">Active Route</string>
     <string name="dts_diag_state">Effective State</string>
     <string name="dts_diag_readback">Native Readback</string>
-    <string name="dts_diag_section_status">Status</string>
+    <string name="dts_diag_section_status" translatable="false">Status</string>
     <string name="dts_diag_section_engine">Identity &amp; License</string>
     <string name="dts_diag_section_path">Audio Path</string>
     <string name="dts_diag_section_readback">Native Readback</string>
     <string name="dts_diag_none">None</string>
     <string name="dts_diag_unavailable">Unavailable</string>
-    <string name="dts_diag_valid">Valid</string>
+    <string name="dts_diag_valid" translatable="false">Valid</string>
     <string name="dts_diag_invalid">Invalid</string>
     <string name="dts_diag_on">On</string>
     <string name="dts_diag_off">Off</string>
-    <string name="dts_diag_hpx">HPX</string>
-    <string name="dts_diag_bypass">Bypass</string>
-    <string name="dts_diag_geq">GEQ</string>
-    <string name="dts_diag_mode">Mode</string>
-    <string name="dts_diag_stereo">Stereo</string>
+    <string name="dts_diag_hpx" translatable="false">HPX</string>
+    <string name="dts_diag_bypass" translatable="false">Bypass</string>
+    <string name="dts_diag_geq" translatable="false">GEQ</string>
+    <string name="dts_diag_mode" translatable="false">Mode</string>
+    <string name="dts_diag_stereo" translatable="false">Stereo</string>
 </resources>
