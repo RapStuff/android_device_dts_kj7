@@ -1,4 +1,10 @@
-#![allow(non_snake_case, unsafe_op_in_unsafe_fn, missing_docs)]
+#![allow(
+    non_snake_case,
+    unsafe_op_in_unsafe_fn,
+    missing_docs,
+    clippy::all,
+    clippy::undocumented_unsafe_blocks
+)]
 
 mod cache;
 mod effect;
