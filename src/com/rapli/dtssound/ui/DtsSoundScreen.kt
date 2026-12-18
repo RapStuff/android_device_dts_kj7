@@ -1146,20 +1146,6 @@ private fun DiagnosticsSheetContent(state: DtsUiState) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = statusContent.copy(alpha = 0.15f),
-                            shape = RoundedCornerShape(50),
-                        )
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                ) {
-                    Text(
-                        text = state.effectiveState.name,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusContent,
-                    )
-                }
             }
         }
 
